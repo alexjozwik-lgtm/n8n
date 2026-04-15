@@ -64,8 +64,20 @@
     },
     {
       "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Decode the base64 payload in Google News RSS article URLs and\n// extract the embedded publisher URL. Falls back to the original link\n// if decoding fails or no URL is found.\nconst items = $input.all();\nfor (const item of items) {\n  const link = item.json.link || '';\n  let fetchUrl = link;\n  let decoded = false;\n  const match = link.match(/\\/articles\\/([^?\\/]+)/);\n  if (match) {\n    try {\n      const b64 = match[1].replace(/-/g, '+').replace(/_/g, '/');\n      const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);\n      const bytes = Buffer.from(padded, 'base64').toString('binary');\n      const urlMatch = bytes.match(/https?:\\/\\/[^\\s\\x00-\\x1f\"'<>]+/);\n      if (urlMatch) {\n        fetchUrl = urlMatch[0];\n        decoded = true;\n      }\n    } catch (e) {\n      // fall through with original link\n    }\n  }\n  item.json.fetchUrl = fetchUrl;\n  item.json.urlDecoded = decoded;\n}\nreturn items;"
+      },
+      "id": "decode",
+      "name": "Decode Google URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1150, 300]
+    },
+    {
+      "parameters": {
         "method": "GET",
-        "url": "={{ $json.link }}",
+        "url": "={{ $json.fetchUrl }}",
         "options": {
           "redirect": {
             "redirect": {
@@ -86,7 +98,7 @@
       "name": "Fetch Article",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [1200, 300]
+      "position": [1300, 300]
     },
     {
       "parameters": {
@@ -132,7 +144,7 @@
       "name": "Extract Article",
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
-      "position": [1400, 300]
+      "position": [1500, 300]
     },
     {
       "parameters": {
@@ -142,7 +154,7 @@
             { "name": "guid",         "type": "string", "value": "={{ $json.guid }}" },
             { "name": "rssTitle",     "type": "string", "value": "={{ $json.title }}" },
             { "name": "articleTitle", "type": "string", "value": "={{ $json.ogTitle || $json.pageTitle }}" },
-            { "name": "finalUrl",     "type": "string", "value": "={{ $json.canonicalUrl || $json.ogUrl || $json.link }}" },
+            { "name": "finalUrl",     "type": "string", "value": "={{ $json.canonicalUrl || $json.ogUrl || $json.fetchUrl || $json.link }}" },
             { "name": "googleUrl",    "type": "string", "value": "={{ $json.link }}" },
             { "name": "pubDate",      "type": "string", "value": "={{ $json.pubDate }}" },
             { "name": "articleText",  "type": "string", "value": "={{ $json.articleText }}" }
@@ -154,7 +166,7 @@
       "name": "Shape Output",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [1600, 300]
+      "position": [1700, 300]
     }
   ],
   "connections": {
@@ -171,6 +183,9 @@
       "main": [[{ "node": "Remove Duplicates", "type": "main", "index": 0 }]]
     },
     "Remove Duplicates": {
+      "main": [[{ "node": "Decode Google URL", "type": "main", "index": 0 }]]
+    },
+    "Decode Google URL": {
       "main": [[{ "node": "Fetch Article", "type": "main", "index": 0 }]]
     },
     "Fetch Article": {
