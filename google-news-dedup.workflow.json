@@ -1,0 +1,80 @@
+{
+  "name": "Google News RSS Dedup",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "fieldsToSet": {
+          "values": [
+            {
+              "name": "feeds",
+              "type": "array",
+              "value": "=[\"https://news.google.com/rss/search?q=n8n&hl=en-US&gl=US&ceid=US:en\",\"https://news.google.com/rss/search?q=workflow+automation&hl=en-US&gl=US&ceid=US:en\",\"https://news.google.com/rss/search?q=open+source&hl=en-US&gl=US&ceid=US:en\"]"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "feeds",
+      "name": "Feed URLs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "feeds",
+        "options": {}
+      },
+      "id": "split",
+      "name": "Split Out Feeds",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.feeds }}",
+        "options": {}
+      },
+      "id": "rss",
+      "name": "Read RSS Feed",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [800, 300]
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "guid",
+        "options": {}
+      },
+      "id": "dedup",
+      "name": "Remove Duplicates",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [1000, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Feed URLs", "type": "main", "index": 0 }]]
+    },
+    "Feed URLs": {
+      "main": [[{ "node": "Split Out Feeds", "type": "main", "index": 0 }]]
+    },
+    "Split Out Feeds": {
+      "main": [[{ "node": "Read RSS Feed", "type": "main", "index": 0 }]]
+    },
+    "Read RSS Feed": {
+      "main": [[{ "node": "Remove Duplicates", "type": "main", "index": 0 }]]
+    }
+  }
+}
