@@ -61,6 +61,100 @@
       "type": "n8n-nodes-base.removeDuplicates",
       "typeVersion": 2,
       "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.link }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 21
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "id": "fetch",
+      "name": "Fetch Article",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [1200, 300]
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "body",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "canonicalUrl",
+              "cssSelector": "link[rel='canonical']",
+              "returnValue": "attribute",
+              "attribute": "href"
+            },
+            {
+              "key": "ogUrl",
+              "cssSelector": "meta[property='og:url']",
+              "returnValue": "attribute",
+              "attribute": "content"
+            },
+            {
+              "key": "ogTitle",
+              "cssSelector": "meta[property='og:title']",
+              "returnValue": "attribute",
+              "attribute": "content"
+            },
+            {
+              "key": "pageTitle",
+              "cssSelector": "title",
+              "returnValue": "text"
+            },
+            {
+              "key": "articleText",
+              "cssSelector": "article, main, [role='main'], body",
+              "returnValue": "text",
+              "skipSelectors": "script, style, nav, header, footer, aside, form"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "extract",
+      "name": "Extract Article",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [1400, 300]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "fieldsToSet": {
+          "values": [
+            { "name": "guid",         "type": "string", "value": "={{ $json.guid }}" },
+            { "name": "rssTitle",     "type": "string", "value": "={{ $json.title }}" },
+            { "name": "articleTitle", "type": "string", "value": "={{ $json.ogTitle || $json.pageTitle }}" },
+            { "name": "finalUrl",     "type": "string", "value": "={{ $json.canonicalUrl || $json.ogUrl || $json.link }}" },
+            { "name": "googleUrl",    "type": "string", "value": "={{ $json.link }}" },
+            { "name": "pubDate",      "type": "string", "value": "={{ $json.pubDate }}" },
+            { "name": "articleText",  "type": "string", "value": "={{ $json.articleText }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "shape",
+      "name": "Shape Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1600, 300]
     }
   ],
   "connections": {
@@ -75,6 +169,15 @@
     },
     "Read RSS Feed": {
       "main": [[{ "node": "Remove Duplicates", "type": "main", "index": 0 }]]
+    },
+    "Remove Duplicates": {
+      "main": [[{ "node": "Fetch Article", "type": "main", "index": 0 }]]
+    },
+    "Fetch Article": {
+      "main": [[{ "node": "Extract Article", "type": "main", "index": 0 }]]
+    },
+    "Extract Article": {
+      "main": [[{ "node": "Shape Output", "type": "main", "index": 0 }]]
     }
   }
 }
